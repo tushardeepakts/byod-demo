@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BYOD live prototype</title>
+<style>
+:root{--bg:#eef1f5;--ink:#14191f;--sub:#56606c;--line:#dde2e9;--accent:#2557d6;--soft:#e8eefc;--good:#13804c;--bad:#c0392b;--pink:#e4407a;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--mono:"SF Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rail{display:flex;align-items:center;gap:6px;padding:10px 16px;background:#0f2a43;color:#cfe0f0;overflow-x:auto}
+.rail .brand{font-weight:700;color:#fff;margin-right:10px;white-space:nowrap}
+.rail button{display:flex;align-items:center;gap:8px;border:0;background:none;color:inherit;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.rail button i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--sans);font-style:normal;background:rgba(255,255,255,.14)}
+.rail button.on{background:#fff;color:#0f2a43;font-weight:600}.rail button.on i{background:var(--pink);color:#fff}
+.rail button.done i{background:#2e9e6a;color:#fff}
+.rail .sp{flex:1}
+.rail select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:0;background:rgba(255,255,255,.14);color:#fff}.rail select option{color:#14191f}
+.rail .seg.scr{background:rgba(255,255,255,.12);border:0;margin-right:8px}.rail .seg.scr button{color:#cfe0f0;padding:5px 12px}.rail .seg.scr button[aria-pressed=true]{background:#fff;color:#0f2a43}
+.rail .play{background:var(--pink);color:#fff;font-weight:600;padding:7px 14px}
+.head{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line)}
+.who{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.who.c{background:#fff1dc;color:#9a5b00}.who.t{background:var(--soft);color:var(--accent)}.who.u{background:#e3f4ea;color:var(--good)}
+.head h1{margin:0;font-size:19px}
+.head .nav{margin-left:auto;display:flex;gap:8px}
+.head .nav button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px}
+.head .nav button.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.head .nav button:disabled{opacity:.4;cursor:default}
+.stage{flex:1;min-height:0;padding:14px;display:flex;flex-direction:column;gap:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px}
+.arrow{font-size:22px;color:#9aa6b4}
+.file{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.file .ico{width:44px;height:54px;border-radius:6px;background:linear-gradient(#ffd48a,#f6a623);display:grid;place-items:center;font:700 11px var(--mono);color:#5a3b00}
+.checks{display:flex;gap:10px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#f1f3f6;color:var(--sub);font-size:13px}
+.chk.ok{background:#e3f4ea;color:var(--good)}.chk.err{background:#fbe6e3;color:var(--bad)}
+.code{font:13px/1.7 var(--mono);background:#0f1720;color:#cfd9e4;border-radius:10px;padding:12px 16px;white-space:pre;overflow:auto;margin:0}
+.code .add{background:rgba(228,64,122,.22);color:#ffc2d6;display:block;margin:0 -16px;padding:0 16px}
+.code.off .add{opacity:.25;text-decoration:line-through}
+.admin{padding:0 0 12px;min-width:300px;flex:1}
+.admin header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.admin .prop{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:#fde7ef;color:#b3245a}
+.admin .af{display:flex;align-items:center;gap:10px;padding:8px 16px 0;font-size:13px}
+.admin .af span{width:150px;color:var(--sub)}
+.admin .af code{font:12.5px var(--mono);background:#f3f5f8;border:1px solid var(--line);border-radius:6px;padding:4px 8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin .af.tscli{padding-bottom:4px}
+.admin .af .switch span{width:52px;flex:none}
+.admin .af em{font-style:normal;font-size:11px;color:var(--sub)}
+.admin .note{margin:10px 16px 0;font-size:12.5px;color:var(--sub)}
+.switch{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font-weight:600}
+.switch span{width:52px;height:30px;border-radius:999px;background:#c8cfd8;position:relative;transition:background .2s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch[aria-pressed=true] span{background:var(--pink)}.switch[aria-pressed=true] span::after{left:25px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:#f4f6f9;gap:2px}
+.seg button{border:0;background:none;border-radius:7px;padding:7px 14px;color:var(--sub)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub);margin-right:8px}
+.wrapx{margin-top:12px;padding-bottom:12px}
+.wrapx header{padding:12px 16px;border-bottom:1px solid var(--line)}
+.wgrid{display:flex;gap:16px;padding:14px 16px 0;flex-wrap:wrap}
+.wstack{flex:1;min-width:280px}
+.wl{border:1.5px solid;border-radius:10px;padding:8px 10px;margin-top:6px}
+.wl>b{display:block;font-size:13px}.wl>span{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+.wl.ts{border-color:#b9c9f3;background:rgba(37,87,214,.04)}.wl.ts>b{color:var(--accent)}
+.wl.cu{border-color:#f0cf9a;background:rgba(246,166,35,.07)}.wl.cu>b{color:#9a5b00}
+.wl.in{font-family:var(--mono)}
+.wsplit{display:flex;gap:12px;flex:1;min-width:280px}
+.wcol{flex:1;border-radius:10px;padding:10px 12px}
+.wcol.cu{background:#fff6e8}.wcol.ts{background:var(--soft)}
+.wcol h4{margin:0 0 6px;font-size:13px}.wcol.cu h4{color:#9a5b00}.wcol.ts h4{color:var(--accent)}
+.wcol ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.7}
+.wnote{margin:12px 16px 0;font-size:12.5px;color:var(--sub)}
+.tsb{font:600 13px var(--sans);padding:7px 14px;border-radius:4px;border:1px solid #c9d1db;background:#fff;color:#2b3a4a}
+.tsb.p{background:#2770ef;border-color:#2770ef;color:#fff}
+.tsc{font:12px var(--sans);padding:4px 10px;border-radius:4px;background:#eef2f7;color:#3a4756}
+.map{display:grid;grid-template-columns:auto auto auto;gap:10px 14px;align-items:center;justify-content:start;padding:14px 16px}
+:root{--md-sys-color-primary:#6a1b9a;--md-sys-color-secondary-container:#ead1ff;--md-sys-color-on-secondary-container:#4a0072;--md-ref-typeface-brand:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--md-ref-typeface-plain:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.map .h{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
+.host>*{min-width:0}.src{overflow:hidden}.stage{overflow:auto}
+.host{display:grid;grid-template-columns:minmax(0,1.6fr) auto minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}
+.src header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.src .prop{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:#fde7ef;color:#b3245a}
+.src header a{margin-left:auto;font-size:13px;color:var(--accent)}
+.src .code{border-radius:0 0 12px 12px;max-height:520px}
+.code .cm{color:#7f9ab5}
+.build{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:60px}
+.build code{font:12px var(--mono);background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
+.file .note{margin:8px 0 0;font-size:12.5px;color:var(--sub)}
+@media(max-width:1000px){.host{grid-template-columns:1fr}.build{flex-direction:row;padding:0}}
+.views{flex:1;min-height:440px;display:grid;gap:12px}
+.views.one{grid-template-columns:1fr}.views.two{grid-template-columns:1fr 1fr}
+.view{display:flex;flex-direction:column;min-height:0;overflow:clip}
+.view header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.badge{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 10px;border-radius:999px}
+.badge.before{background:#e9ecf0;color:#46505c}.badge.after{background:var(--pink);color:#fff}.badge.broken{background:#fbe6e3;color:var(--bad)}
+.view header .d{color:var(--sub);font-size:13px}
+.st{margin-left:auto;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:#c3cad3}
+.st.ok::before{background:var(--good)}.st.err::before{background:var(--bad)}.st.load::before{background:#f0a500;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.frame{flex:1;position:relative;min-height:400px}.frame>div{position:absolute;inset:0}.frame iframe{width:100%;height:100%;border:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:1000px){.views.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="rail" id="rail" aria-label="Steps"><span class="brand">Acme portal · BYOD</span></nav>
+<div class="head">
+  <span class="who" id="who"></span><h1 id="title"></h1>
+  <div class="nav"><button id="prev">Back</button><button id="next" class="p">Next</button></div>
+</div>
+<main class="stage">
+  <div id="visual"></div>
+  <section class="views" id="views"></section>
+</main>
+
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/tsembed.js"></script>
+<script type="module">import('https://esm.run/@material/web/all.js').catch(function(){});</script>
+<script>
+{
+  const TS_HOST = 'https://172.32.176.76:8443';
+  const CDN = 'https://cdn.jsdelivr.net/gh/tushardeepakts/byod-demo@main';
+  const LIVEBOARDS = [['061457a2-27bc-43a9-9754-0cd873691bf0', 'Revenue Trends'], ['601be8e5-140e-477c-8812-843795306438', 'Pinboard Filter - datatypes'], ['9bd202f5-d431-44bf-9a07-b4f7be372125', 'Parameters Liveboard'], ['9beaacbf-e65b-4416-b110-238d109c3531', 'Credit Usage Liveboard']];
+  let LIVEBOARD_ID = LIVEBOARDS[0][0];
+  const MODEL_ID = '554eb014-a35e-43aa-bdda-789b34a701bf'; // TPCH Model
+  const SPOTTER_QUESTION = 'total revenue by month';
+  let SCREEN = 'liveboard';
+  const SCREEN_NAME = () => SCREEN === 'spotter' ? 'Spotter' : 'Liveboard';
+  window.blink = window.blink || {}; window.blink.React = window.React; window.blink.ReactDOM = window.ReactDOM;
+
+  const BUNDLES = {
+    material: { css: ['material-css', 'MaterialCss'], classnames: ['material-classnames', 'MaterialClassNames'], code: ['material-code', 'MaterialCode'] },
+    anvil: { css: ['anvil-css', 'AnvilCss'], classnames: ['anvil-classnames', 'AnvilClassNames'], code: ['anvil-code', 'AnvilCode'] }
+  };
+  const PARTIAL = { material: ['material-partial', 'MaterialPartial'], anvil: ['anvil-partial', 'AnvilPartial'] };
+  const DS_NAME = { material: 'Google Material 3', anvil: 'Anvil 2' };
+  const MODE_NAME = { css: 'Colours & fonts', classnames: '+ their CSS classes', code: 'Their own components' };
+  const S = { ds: 'anvil', mode: 'code', on: false, fail: 'file' };
+
+  const STEPS = [
+    { who: 'u', title: () => 'Today: ThoughtSpot ' + SCREEN_NAME() + ' inside Acme’s app', visual: () => '', views: ['before'] },
+    { who: 'c', title: 'Acme maps their components to ours', visual: mapVisual, views: [] },
+    { who: 'c', title: 'Acme hosts one file on their CDN', visual: fileVisual, views: [], after: checkBundle },
+    { who: 't', title: 'ThoughtSpot turns on the flag, Acme admin sets the file', visual: switchVisual, views: () => [S.on ? 'after' : 'before'] },
+    { who: 't', title: () => 'Same ' + SCREEN_NAME() + ', Acme’s design system', visual: pickVisual, views: ['before', 'after'] },
+    { who: 'c', title: 'Three levels: pick how far to go', visual: levelVisual, views: ['after'] },
+    { who: 't', title: () => (S.fail === 'file' ? 'File missing? ' : 'Some buttons fail? ') + SCREEN_NAME() + ' still works', visual: brokenVisual, views: ['before', 'broken'], after: () => { if (S.fail === 'icon') partialStats(); } }
+  ];
+  const WHO = { c: 'Customer', t: 'ThoughtSpot', u: 'End user' };
+
+  function bundleUrl(kind) {
+    const b = kind === 'broken' ? (S.fail === 'file' ? ['missing-file', 'AcmeDesignSystem'] : PARTIAL[S.ds]) : BUNDLES[S.ds][S.mode];
+    return { url: CDN + '/dist/samples/' + b[0] + '.umd.js', global: b[1] };
+  }
+
+  function mapVisual() {
+    return '<div class="panel map">' +
+      '<span class="h">ThoughtSpot today</span><span></span><span class="h">Acme’s design system (live)</span>' +
+      '<span><button class="tsb p">Share</button></span><span class="arrow">→</span><span><md-filled-button>Share</md-filled-button></span>' +
+      '<span><button class="tsb">Filter</button></span><span class="arrow">→</span><span><md-filled-tonal-button>Filter</md-filled-tonal-button></span>' +
+      '<span><span class="tsc">Region: West</span></span><span class="arrow">→</span><span><md-filter-chip label="Region: West" selected></md-filter-chip></span>' +
+      '<span><input type="checkbox" checked></span><span class="arrow">→</span><span><md-checkbox checked></md-checkbox></span>' +
+      '</div>' + wrapVisual();
+  }
+  // How radiant's SlottableButton wraps a customer Button (radiant-react component-slots/button-slot).
+  function wrapVisual() {
+    const box = (cls, title, sub) => '<div class="wl ' + cls + '"><b>' + title + '</b><span>' + sub + '</span>';
+    const li = (a) => a.map(x => '<li>' + x + '</li>').join('');
+    return '<div class="panel wrapx">' +
+      '<header><b>How ThoughtSpot wraps Acme’s Button</b></header>' +
+      '<div class="wgrid"><div class="wstack">' +
+        box('ts', 'Our Button slot', 'Nothing registered → our own Button, same as today') +
+          box('ts', 'Safety net', 'If Acme’s Button crashes → our Button instead') +
+            box('ts', 'Our wrapper', 'Handles clicks, keys, showing the tooltip, id, ref') +
+              box('cu', 'Acme’s Button', 'Gets only <code>state</code>, draws the look') +
+                box('cu in', '&lt;button data-ts-root&gt;', 'We find it and add ARIA, disabled, tabindex') +
+      '</div></div></div></div></div></div>' +
+      '<div class="wsplit">' +
+        '<div class="wcol cu"><h4>Acme gets: how it looks</h4><ul>' + li(['Text, label or icon', 'primary / secondary / tertiary, size', 'Disabled, saving, selected (to style them)', 'Badge number or dot', 'Our exact size, so the layout doesn’t move', 'Our own icon, if they want it']) + '</ul></div>' +
+        '<div class="wcol ts"><h4>ThoughtSpot keeps: how it works</h4><ul>' + li(['Click, double-click, key, mouse-down handlers', 'Disabled behaviour: blocks clicks, sets disabled and aria-disabled', 'Showing the tooltip, with our text by default', 'id, class, ref', 'aria-label, tabindex, type', 'data-testid and tracking attributes', 'Fallback to our Button on a crash']) + '</ul></div>' +
+      '</div></div>' +
+      '<p class="wnote">Acme never sees our click handlers, so a customer Button can’t break or skip what the button does. It only changes how it looks.</p>' +
+      '</div>';
+  }
+  const SRC = {
+    material: {
+      code: `// acme-design-system.tsx  (written by Acme's developers)
+import '@material/web/all.js';           // Acme's own design system
+import { defineBundle } from './define-bundle';
+
+// Acme's brand colours for Material
+injectCss(\`
+  :root { --md-sys-color-primary: #6a1b9a;               /* deep purple */
+          --md-sys-color-secondary-container: #dcb6ff; } /* lilac */
+  md-filled-button { box-shadow: 0 3px 8px rgba(106,27,154,.45); }
+\`);
+
+// Acme's Button. ThoughtSpot hands it only \`state\`
+// (text, variant, size, icon, disabled). Acme draws the look and
+// marks the real button with data-ts-root; ThoughtSpot finds it and
+// adds click, keyboard, ARIA and tracking itself.
+function AcmeButton({ state }) {
+  const Tag = {
+    primary:   'md-filled-button',        // purple pill
+    secondary: 'md-filled-tonal-button',  // lilac pill
+    tertiary:  'md-outlined-button',
+  }[state.variant] ?? 'md-filled-button';
+
+  return (
+    <Tag data-ts-root disabled={state.disabled}>
+      {state.text}
+    </Tag>
+  );
+}
+
+export default defineBundle({
+  mode: 'code',                        // replace ThoughtSpot's components
+  registerSlots(register) {
+    register('Button', AcmeButton);    // 27.3
+    register('Chip',   AcmeChip);      // 27.3
+    // Later: Input, Checkbox (ThoughtSpot keeps the real input)
+    // Open:  Menu, Modal (many items, portals: design not settled)
+  },
+});`,
+      classnames: `// acme-design-system.ts  (written by Acme's developers)
+import { defineBundle } from './define-bundle';
+
+export default defineBundle({
+  mode: 'classNames',                  // keep ThoughtSpot's Button, add our classes
+  theme: {
+    '--ts-var-button-border-radius':         '999px',    // pill
+    '--ts-var-button--primary-background':   '#6a1b9a',  // deep purple
+    '--ts-var-button--secondary-background': '#ead1ff',  // lilac
+  },
+  classNames: {
+    button: 'md-ts-button',            // Acme's CSS class on every button
+    text:   'md-ts-button-text',
+  },
+  typographyStyles: {
+    base: { fontFamily: 'Roboto, sans-serif' },
+    variants: { h1: { fontSize: '32px' }, caption: { fontSize: '12px' } },
+  },
+});
+
+/* acme.css */
+.md-ts-button:hover { box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.md-ts-button:focus-visible { outline: 3px solid #6a1b9a; }`,
+      css: `// acme-design-system.ts  (written by Acme's developers)
+import { defineBundle } from './define-bundle';
+
+export default defineBundle({
+  mode: 'css',                         // only colours, fonts, corners
+  theme: {
+    '--ts-var-button-border-radius':              '999px',    // pill
+    '--ts-var-button--primary-background':        '#6a1b9a',  // deep purple
+    '--ts-var-button--primary--hover-background': '#7b2cb0',
+    '--ts-var-button--primary-color':             '#ffffff',
+    '--ts-var-button--secondary-background':      '#ead1ff',  // lilac
+    '--ts-var-button--secondary-color':           '#4a0072',
+    '--typography-base-font-family':              'Roboto, sans-serif',
+  },
+});`
+    },
+    anvil: {
+      code: `// acme-design-system.tsx  (written by Acme's developers)
+import { AnvilProvider, Button } from '@servicetitan/anvil2';  // Acme's own design system
+import { defineBundle } from './define-bundle';
+
+// Acme's brand: square, thick black outline, hard shadow, loud fills
+injectCss(\`
+  .acme-btn { border-radius: 0; border: 2px solid #111;
+              box-shadow: 3px 3px 0 #111; text-transform: uppercase; }
+  .acme-btn[data-acme=primary]   { background: #ff5a1f; }  /* orange */
+  .acme-btn[data-acme=secondary] { background: #ffd60a; }  /* yellow */
+\`);
+
+// Acme's Button. ThoughtSpot hands it only \`state\`
+// (text, variant, size, icon, disabled). Acme draws the look and
+// marks the real button with data-ts-root; ThoughtSpot finds it and
+// adds click, keyboard, ARIA and tracking itself.
+function AcmeButton({ state }) {
+  const appearance = {
+    primary: 'primary', secondary: 'secondary', tertiary: 'ghost',
+  }[state.variant] ?? 'primary';
+
+  return (
+    <AnvilProvider themeData={{ mode: 'light' }} style={{ display: 'contents' }}>
+      <Button data-ts-root                // Anvil passes it to its <button>
+              // or ref={state.rootRef} if a component drops data-ts-root
+              disabled={state.disabled}
+              appearance={appearance}
+              className="acme-btn" data-acme={appearance}>
+        {state.text}
+      </Button>
+    </AnvilProvider>
+  );
+}
+
+export default defineBundle({
+  mode: 'code',                        // replace ThoughtSpot's components
+  registerSlots(register) {
+    register('Button', AcmeButton);    // 27.3
+    register('Chip',   AcmeChip);      // 27.3
+    // Later: Input, Checkbox (ThoughtSpot keeps the real input)
+    // Open:  Menu, Modal (many items, portals: design not settled)
+  },
+});`,
+      classnames: `// acme-design-system.ts  (written by Acme's developers)
+import { defineBundle } from './define-bundle';
+
+export default defineBundle({
+  mode: 'classNames',                  // keep ThoughtSpot's Button, add our styles
+  theme: {
+    '--ts-var-button-border-radius':       '0px',      // square
+    '--ts-var-button--primary-background': '#ff5a1f',  // orange
+  },
+  classNames: {                        // added to every ThoughtSpot button
+    button: 'byod-button',
+    text:   'byod-button-text',
+  },
+  buttonStyles: {                      // becomes CSS for .byod-button, per state
+    base: { border: '2px solid #111', boxShadow: '3px 3px 0 #111',
+            textTransform: 'uppercase', fontWeight: 800 },
+    primary:   { background: '#ff5a1f', hover: { background: '#ff7a45' } },
+    secondary: { background: '#ffd60a', hover: { background: '#ffe14d' } },
+  },
+  typographyStyles: {
+    base: { fontFamily: 'Nunito Sans, sans-serif', color: '#141414' },
+  },
+});`,
+      css: `// acme-design-system.ts  (written by Acme's developers)
+import { defineBundle } from './define-bundle';
+
+export default defineBundle({
+  mode: 'css',                         // only colours, fonts, corners
+  theme: {
+    '--ts-var-button-border-radius':              '0px',      // square
+    '--ts-var-button--primary-background':        '#ff5a1f',  // orange
+    '--ts-var-button--primary--hover-background': '#ff7a45',
+    '--ts-var-button--primary-color':             '#111111',
+    '--ts-var-button--primary-border-color':      '#111111',
+    '--ts-var-button--secondary-background':      '#ffd60a',  // yellow
+    '--ts-var-button--secondary-border-color':    '#111111',
+    '--typography-base-font-family':              'Nunito Sans, sans-serif',
+  },
+});`
+    }
+  };
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const hl = (t) => esc(t).split('\n').map(l => l.replace(/(\/\/.*|\/\*.*\*\/)$/, '<span class="cm">$1</span>')).join('\n');
+
+  function fileVisual() {
+    const b = bundleUrl('after');
+    const srcName = BUNDLES[S.ds][S.mode][0];
+    return '<div class="panel flow"><span class="lbl">Level</span><span class="seg" data-k="mode">' +
+      Object.keys(MODE_NAME).map(k => '<button data-v="' + k + '" aria-pressed="' + (S.mode === k) + '">' + MODE_NAME[k] + '</button>').join('') +
+      '</span><span style="width:18px"></span>' + dsSeg() + '</div>' +
+      '<div class="host">' +
+        '<div class="panel src"><header><span class="who c">Customer writes</span><b>acme-design-system.' + (S.mode === 'code' ? 'tsx' : 'ts') + '</b>' +
+          (S.mode === 'code' ? '<span class="prop">Proposed API \u00b7 for discussion</span>' : '') +
+          '<a href="' + CDN + '/src/samples/' + srcName + '.ts" target="_blank" rel="noopener">Real source</a></header>' +
+          '<pre class="code">' + hl(SRC[S.ds][S.mode]) + '</pre></div>' +
+        '<div class="build"><span class="arrow">→</span><code>npm run build</code><span class="arrow">→</span></div>' +
+        '<div class="panel file"><div class="ico">.js</div><div><b>' + b.url.replace(CDN, 'cdn.acme.com') + '</b>' +
+          '<div class="checks" style="margin-top:8px">' +
+          '<span class="chk" id="c1">Reachable</span><span class="chk" id="c2">Size</span><span class="chk" id="c3">Contract version 1</span><span class="chk" id="c4">Slots registered</span>' +
+          '</div><p class="note">ThoughtSpot checks this file before using it.</p></div></div>' +
+      '</div>';
+  }
+  function switchVisual() {
+    const field = (k, v, fixed) => '<div class="af"><span>' + k + '</span><code>' + v + '</code>' + (fixed ? '<em>fixed</em>' : '') + '</div>';
+    return '<div class="row">' +
+      '<div class="panel admin"><header><b>ThoughtSpot admin settings</b><span class="prop">Proposed · for discussion</span></header>' +
+        '<div class="af tscli"><button class="switch" id="sw" aria-pressed="' + S.on + '" aria-label="tscli flag enableComponentOverrides"><span></span></button><code>tscli · enableComponentOverrides = ' + (S.on ? 'true' : 'false') + '</code><em>set by ThoughtSpot</em></div>' +
+        field('Design system bundle', 'https://cdn.acme.com/acme-ds.js') +
+        field('Integrity (SRI hash)', 'sha384-9f2Kq…Xw4') +
+        field('Global name', 'window.tsDesignSystem', true) +
+        '<p class="note">Set once by the admin, saved on the server. No change to the embed code.</p></div>' +
+      '</div>';
+  }
+  function dsSeg() {
+    return '<span class="lbl">Design system</span><span class="seg" data-k="ds">' +
+      Object.keys(DS_NAME).map(k => '<button data-v="' + k + '" aria-pressed="' + (S.ds === k) + '">' + DS_NAME[k] + '</button>').join('') + '</span>';
+  }
+  function pickVisual() { return '<div class="panel flow">' + dsSeg() + '</div>'; }
+  function levelVisual() {
+    return '<div class="panel flow"><span class="lbl">Level</span><span class="seg" data-k="mode">' +
+      Object.keys(MODE_NAME).map(k => '<button data-v="' + k + '" aria-pressed="' + (S.mode === k) + '">' + MODE_NAME[k] + '</button>').join('') +
+      '</span><span style="width:18px"></span>' + dsSeg() + '</div>';
+  }
+  function brokenVisual() {
+    const seg = '<div class="panel flow"><span class="lbl">Case</span><span class="seg" data-k="fail">' +
+      [['file', 'Whole file missing'], ['icon', 'Some buttons fail']].map(c => '<button data-v="' + c[0] + '" aria-pressed="' + (S.fail === c[0]) + '">' + c[1] + '</button>').join('') +
+      '</span><span style="width:18px"></span>' + (S.fail === 'icon' ? dsSeg() : '') + '</div>';
+    if (S.fail === 'file') {
+      return seg + '<div class="panel file"><div class="ico" style="background:linear-gradient(#f6b1a8,#c0392b);color:#fff">.js</div><div><b>cdn.acme.com/missing-file.js</b>' +
+        '<div class="checks" style="margin-top:8px"><span class="chk err">✗ File not found</span><span class="chk ok">✓ No slots registered</span><span class="chk ok">✓ Every component is ThoughtSpot’s</span><span class="chk ok">✓ Page works</span></div></div></div>';
+    }
+    return seg + '<div class="panel file"><div class="ico" style="background:linear-gradient(#ffd59a,#e67e22);color:#fff">.js</div><div><b>cdn.acme.com/acme-design-system.js</b> <span style="color:var(--sub)">· Acme’s code for the 5 header buttons throws while drawing</span>' +
+      '<div class="checks" style="margin-top:8px"><span class="chk ok">✓ File loaded</span><span class="chk err" id="p2">Header buttons: checking…</span><span class="chk ok" id="p1">Other buttons: checking…</span><span class="chk ok" id="p3">Page: checking…</span></div>' +
+      '<div style="margin-top:8px;font-size:12.5px;color:var(--sub)">Every button has its own safety net. The 5 that fail switch back to ThoughtSpot’s (round icon buttons, top left and right). The rest, like Ask AI on each chart, stay Acme’s.</div></div></div>';
+  }
+  let statsTimer = null;
+  function partialStats() {
+    clearInterval(statsTimer);
+    let n = 0;
+    const set = (id, cls, txt) => { const e = document.getElementById(id); if (e) { e.className = 'chk ' + cls; e.textContent = txt; } };
+    statsTimer = setInterval(() => {
+      if (++n > 40 || cur !== STEPS.length - 1 || S.fail !== 'icon') { clearInterval(statsTimer); return; }
+      const f = document.querySelectorAll('iframe')[1]; const d = f && f.contentDocument; if (!d || !d.body) return;
+      const ACME = 'md-filled-button,md-filled-tonal-button,md-outlined-button,md-filled-icon-button,md-filled-tonal-icon-button,.acme-anvil-btn';
+      const ids = ['pinboard-header-info-button', 'favourite-button', 'refresh-time-button', 'share-button', 'header-menu-button'];
+      const hdr = ids.map(id => d.querySelector('[data-testid=' + id + ']')).filter(Boolean);
+      if (!hdr.length) return;
+      const hdrTs = hdr.filter(e => !e.matches(ACME)).length;
+      const others = [...d.querySelectorAll(ACME)].filter(e => !ids.includes(e.getAttribute('data-testid'))).length;
+      set('p2', 'err', '✗ ' + hdrTs + ' of ' + hdr.length + ' header buttons failed → ThoughtSpot’s shown');
+      set('p1', others ? 'ok' : 'err', (others ? '✓ ' : '✗ ') + others + ' other buttons still Acme’s');
+      set('p3', 'ok', '✓ Page works, no crash');
+    }, 1000);
+  }
+
+  async function checkBundle() {
+    const b = bundleUrl('after');
+    const set = (id, cls, txt) => { const e = document.getElementById(id); if (e) { e.className = 'chk ' + cls; e.textContent = txt; } };
+    try {
+      const r = await fetch(b.url, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const size = (await r.blob()).size;
+      set('c1', 'ok', '✓ Reachable'); set('c2', 'ok', '✓ ' + Math.round(size / 1024) + ' KB');
+      if (!window[b.global]) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = b.url; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      const mod = window[b.global];
+      const bundle = mod && (mod.register ? mod : mod.default);
+      if (!bundle || bundle.contractVersion !== 1) throw new Error('Contract mismatch');
+      set('c3', 'ok', '✓ Contract version 1');
+      const names = [];
+      await Promise.resolve(bundle.register((name) => names.push(name), { orgId: 0 })).catch(() => {});
+      set('c4', 'ok', '✓ ' + (names.length ? names.length + ' slots: ' + names.join(', ') : 'theme only'));
+    } catch (e) {
+      set('c3', 'err', '✗ ' + e.message);
+    }
+  }
+
+  tsembed.init({ thoughtSpotHost: TS_HOST, authType: tsembed.AuthType.None });
+  function flags(kind) {
+    if (kind === 'before') return {};
+    const b = bundleUrl(kind);
+    return { enableComponentOverrides: true, componentOverrideBundleUrl: b.url, componentOverrideGlobalName: b.global, componentOverrideContractVersion: 1 };
+  }
+  function renderViews(kinds) {
+    const v = document.getElementById('views');
+    v.className = 'views ' + (kinds.length > 1 ? 'two' : 'one');
+    v.style.display = kinds.length ? '' : 'none';
+    v.innerHTML = '';
+    kinds.forEach((kind, i) => {
+      const label = { before: ['before', 'Before', 'ThoughtSpot default'], after: ['after', 'After', DS_NAME[S.ds] + ' · ' + MODE_NAME[S.mode]], broken: S.fail === 'file' ? ['broken', 'Broken file', 'bundle missing'] : ['broken', 'Some failed', DS_NAME[S.ds] + ' · header buttons failed, rest is Acme’s'] }[kind];
+      const box = document.createElement('div');
+      box.className = 'panel view';
+      box.innerHTML = '<header><span class="badge ' + label[0] + '">' + label[1] + '</span><span class="d">' + label[2] + '</span><span class="st load">Loading</span></header><div class="frame"><div id="ts' + i + '"></div></div>';
+      v.appendChild(box);
+      const st = box.querySelector('.st');
+      const base = { frameParams: { width: '100%', height: '100%' }, additionalFlags: flags(kind) };
+      const e = SCREEN === 'spotter'
+        ? new tsembed.SpotterEmbed('#ts' + i, Object.assign(base, { worksheetId: MODEL_ID, searchOptions: { searchQuery: SPOTTER_QUESTION } }))
+        : new tsembed.LiveboardEmbed('#ts' + i, Object.assign(base, { liveboardId: LIVEBOARD_ID }));
+      const live = () => { st.className = 'st ok'; st.textContent = 'Live'; };
+      e.on(tsembed.EmbedEvent.LiveboardRendered, live);
+      e.on(tsembed.EmbedEvent.Load, () => { if (SCREEN === 'spotter') setTimeout(live, 1500); });
+      e.on(tsembed.EmbedEvent.Error, (x) => console.warn('[demo]', kind, x));
+      e.render();
+    });
+  }
+
+  const rail = document.getElementById('rail');
+  ['Today', 'Map', 'Host', 'Switch on', 'After', 'Levels', 'Safety net'].forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'stp'; b.innerHTML = '<i>' + (i + 1) + '</i>' + t; b.onclick = () => go(i); rail.appendChild(b);
+  });
+  rail.insertAdjacentHTML('beforeend', '<span class="sp"></span><span class="seg scr" id="scr"><button data-v="liveboard" aria-pressed="true">Liveboard</button><button data-v="spotter" aria-pressed="false">Spotter</button></span><select id="lb" aria-label="Liveboard">' + LIVEBOARDS.map(l => '<option value="' + l[0] + '">' + l[1] + '</option>').join('') + '</select><button class="play" id="play">▶ Play</button>');
+  document.getElementById('lb').onchange = (ev) => { LIVEBOARD_ID = ev.target.value; go(cur); };
+  document.getElementById('scr').onclick = (ev) => {
+    const b = ev.target.closest('button'); if (!b || b.dataset.v === SCREEN) return;
+    SCREEN = b.dataset.v;
+    document.querySelectorAll('#scr button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('lb').hidden = SCREEN === 'spotter';
+    go(cur);
+  };
+
+  let cur = 0, timer = null;
+  function go(i) {
+    cur = Math.max(0, Math.min(STEPS.length - 1, i));
+    const s = STEPS[cur];
+    rail.querySelectorAll('button.stp').forEach((b, k) => { b.className = 'stp ' + (k === cur ? 'on' : (k < cur ? 'done' : '')); b.setAttribute('aria-current', k === cur ? 'step' : 'false'); });
+    const who = document.getElementById('who'); who.className = 'who ' + s.who; who.textContent = WHO[s.who];
+    document.getElementById('title').textContent = typeof s.title === 'function' ? s.title() : s.title;
+    document.getElementById('visual').innerHTML = s.visual();
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === STEPS.length - 1;
+    renderViews(typeof s.views === 'function' ? s.views() : s.views);
+    if (s.after) s.after();
+  }
+  document.getElementById('visual').addEventListener('click', (e) => {
+    if (e.target.closest('#sw')) { S.on = !S.on; go(cur); return; }
+    const b = e.target.closest('.seg button');
+    if (b) { const k = b.parentNode.dataset.k; if (S[k] !== b.dataset.v) { S[k] = b.dataset.v; go(cur); } }
+  });
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('next').onclick = () => go(cur + 1);
+  const play = document.getElementById('play');
+  play.onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; play.textContent = '▶ Play'; return; }
+    S.on = false; go(0); play.textContent = '❚❚ Pause';
+    timer = setInterval(() => {
+      if (cur === 3 && !S.on) { S.on = true; go(3); return; }
+      if (cur === STEPS.length - 1) { clearInterval(timer); timer = null; play.textContent = '▶ Play'; return; }
+      go(cur + 1);
+    }, 9000);
+  };
+  go(0);
+}
+</script>
+</body>
+</html>
